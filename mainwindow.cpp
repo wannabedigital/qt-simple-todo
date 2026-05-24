@@ -1,5 +1,34 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "QDateTime"
+#include "QDateTimeEdit"
+#include "QDialogButtonBox"
+
+QDateTime QDateTimeDialog(QWidget* parent, const QDateTime& defaultTime) {
+    QDialog dialog(parent);
+    dialog.setWindowTitle("Изменить дату");
+    dialog.setMinimumWidth(300);
+
+    QVBoxLayout layout(&dialog);
+    QDateTimeEdit dateTimeEdit(&dialog);
+    dateTimeEdit.setCalendarPopup(true);
+    dateTimeEdit.setDisplayFormat("yyyy-MM-dd hh:mm");
+
+    dateTimeEdit.setDateTime(defaultTime.isValid() ? defaultTime : QDateTime::currentDateTime());
+    layout.addWidget(&dateTimeEdit);
+
+    QDialogButtonBox buttonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout.addWidget(&buttonBox);
+
+    QObject::connect(&buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(&buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        return dateTimeEdit.dateTime();
+    }
+
+    return QDateTime();
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -220,6 +249,8 @@ void MainWindow::updateState(const QModelIndex &current)
         ui->editButton->setEnabled(false);
         ui->deleteButton->setEnabled(false);
         ui->ratingButton->setEnabled(false);
+        ui->startTimeButton->setEnabled(false);
+        ui->endTimeButton->setEnabled(false);
         ui->ratingButton->setText("Оценить");
         return;
     }
@@ -228,6 +259,7 @@ void MainWindow::updateState(const QModelIndex &current)
     ui->editButton->setEnabled(true);
     ui->deleteButton->setEnabled(true);
     ui->ratingButton->setEnabled(true);
+    ui->startTimeButton->setEnabled(true);
 
     int row = current.row();
     bool taskStatus = model->data(model->index(row, 4)).toBool();
@@ -235,8 +267,10 @@ void MainWindow::updateState(const QModelIndex &current)
 
     if (!taskStatus) {
         ui->markDoneButton->setText("Выполнить");
+        ui->endTimeButton->setEnabled(false);
     } else {
         ui->markDoneButton->setText("Отменить выполнение");
+        ui->endTimeButton->setEnabled(true);
     }
 
     if (taskRating == 0) {
@@ -338,4 +372,54 @@ void MainWindow::applyFilter()
 void MainWindow::on_applyFilterButton_clicked()
 {
     applyFilter();
+}
+
+void MainWindow::on_startTimeButton_clicked()
+{
+    int id = getSelectedId();
+    if (id == -1) return;
+
+    int row = ui->tableView->selectionModel()->selectedRows()[0].row();
+    QString oldTimeString = model->data(model->index(row, 2)).toString();
+    QString format = "yyyy-MM-dd hh:mm";
+    QDateTime oldDateTime = QDateTime::fromString(oldTimeString, format);
+
+    QDateTime newDateTime = QDateTimeDialog(this, oldDateTime);
+
+    if (!newDateTime.isValid()) return;
+
+    query->prepare("UPDATE tasks SET time_added = :time WHERE id = :id");
+    query->bindValue(":time", newDateTime.toString(format));
+    query->bindValue(":id", id);
+
+    if (query->exec()) {
+        model->select();
+    }
+
+    updateState(ui->tableView->currentIndex());
+}
+
+void MainWindow::on_endTimeButton_clicked()
+{
+    int id = getSelectedId();
+    if (id == -1) return;
+
+    int row = ui->tableView->selectionModel()->selectedRows()[0].row();
+    QString oldTimeString = model->data(model->index(row, 3)).toString();
+    QString format = "yyyy-MM-dd hh:mm";
+    QDateTime oldDateTime = QDateTime::fromString(oldTimeString, format);
+
+    QDateTime newDateTime = QDateTimeDialog(this, oldDateTime);
+
+    if (!newDateTime.isValid()) return;
+
+    query->prepare("UPDATE tasks SET done = 1, time_done = :time WHERE id = :id");
+    query->bindValue(":time", newDateTime.toString(format));
+    query->bindValue(":id", id);
+
+    if (query->exec()) {
+        model->select();
+    }
+
+    updateState(ui->tableView->currentIndex());
 }

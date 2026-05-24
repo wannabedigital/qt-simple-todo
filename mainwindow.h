@@ -48,6 +48,10 @@ private slots:
 
     void on_applyFilterButton_clicked();
 
+    void on_endTimeButton_clicked();
+
+    void on_startTimeButton_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase db;
