@@ -9,9 +9,9 @@ int main(int argc, char *argv[])
 
     LoginDialog loginDialog;
 
-    if (loginDialog.exec() != QDialog::Accepted) {
-        return 0;
-    }
+    // if (loginDialog.exec() != QDialog::Accepted) {
+    //     return 0;
+    // }
 
     MainWindow w;
     w.show();

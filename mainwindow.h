@@ -52,6 +52,10 @@ private slots:
 
     void on_startTimeButton_clicked();
 
+    void on_actionSwitchThemes_toggled(bool checked);
+
+    void on_actionPalette_triggered();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase db;

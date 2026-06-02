@@ -1,8 +1,10 @@
 #include "mainwindow.h"
+
 #include "ui_mainwindow.h"
 #include "QDateTime"
 #include "QDateTimeEdit"
 #include "QDialogButtonBox"
+#include "QColorDialog"
 
 QDateTime QDateTimeDialog(QWidget* parent, const QDateTime& defaultTime) {
     QDialog dialog(parent);
@@ -90,6 +92,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->tableView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MainWindow::updateState);
     updateState(ui->tableView->currentIndex());
+
+    on_actionSwitchThemes_toggled(false);
 }
 
 MainWindow::~MainWindow()
@@ -423,3 +427,34 @@ void MainWindow::on_endTimeButton_clicked()
 
     updateState(ui->tableView->currentIndex());
 }
+
+void MainWindow::on_actionSwitchThemes_toggled(bool checked)
+{
+    QString filePath = checked ? ":/styles/light.qss" : ":/styles/dark.qss";
+
+    QFile styleFile(filePath);
+
+    if (styleFile.open(QFile::ReadOnly | QFile::Text)) {
+        QString styleSheet = QLatin1String(styleFile.readAll());
+
+        this->setStyleSheet(styleSheet);
+
+        styleFile.close();
+    }
+}
+
+
+void MainWindow::on_actionPalette_triggered()
+{
+    QColor color = QColorDialog::getColor(Qt::blue, this, "Выберите цвет выделения задачи");
+
+    if (color.isValid()) {
+        QPalette pal = ui->tableView->palette();
+        pal.setColor(QPalette::Highlight, color);
+
+        pal.setColor(QPalette::HighlightedText, Qt::white);
+
+        ui->tableView->setPalette(pal);
+    }
+}
+
