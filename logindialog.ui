@@ -197,7 +197,7 @@
          </font>
         </property>
         <property name="text">
-         <string>Ошибка</string>
+         <string/>
         </property>
         <property name="alignment">
          <set>Qt::AlignmentFlag::AlignCenter</set>
